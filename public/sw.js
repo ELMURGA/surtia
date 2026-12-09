@@ -1,5 +1,5 @@
 // Red primero; si no hay conexión, la última copia (con su fecha visible).
-const CACHE = 'gasolina-v9';
+const CACHE = 'gasolina-v10';
 const BASE = ['/', '/styles.css', '/main.js', '/core.js', '/compactar.js', '/sheets.js', '/trip.js', '/lugares.js', '/ev.js', '/icons.js', '/icon.svg'];
 
 self.addEventListener('install', (e) => {
