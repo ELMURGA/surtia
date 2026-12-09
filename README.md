@@ -1,4 +1,4 @@
-# Gasolina
+# Surtia
 
 App web (PWA) de uso propio: precios oficiales de carburante en España, mejor gasolinera según coste real, mapa, favoritos, viaje, cargadores, descuentos, alertas y gastos. Sin anuncios, sin cuentas y sin coste.
 

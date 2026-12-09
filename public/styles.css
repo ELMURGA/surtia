@@ -23,7 +23,7 @@ button { cursor: pointer; }
 .campo { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--suave); min-width: 0; }
 input:not([type=range]):not([type=checkbox]):not([type=file]), select { width: 100%; background: var(--caja); border: 1px solid var(--borde); border-radius: 12px; padding: 11px 12px; font-size: 16px; color: var(--texto); }
 input[type=range] { width: 100%; accent-color: var(--acento); }
-.btn { background: transparent; border: 1px solid var(--borde); border-radius: 999px; padding: 10px 16px; font-weight: 600; text-decoration: none; text-align: center; display: inline-block; color: var(--texto); }
+.btn { background: transparent; border: 1px solid var(--borde); border-radius: 999px; min-height: 44px; padding: 10px 16px; font-weight: 600; text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: var(--texto); }
 .btn.principal { background: linear-gradient(135deg, #2f7de0, #5b3fe0); border-color: transparent; color: #fff; }
 .btn.activo { background: var(--caja2); border-color: var(--acento); color: var(--acento); }
 .btn.peligro { color: var(--rojo); }
@@ -32,7 +32,7 @@ input[type=range] { width: 100%; accent-color: var(--acento); }
 .chips .btn { flex: 1; padding: 8px 6px; }
 .accesos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .accesos button { background: var(--caja); border: 1px solid var(--borde); border-radius: 16px; padding: 12px 2px; font-size: .75rem; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.accesos svg { width: 22px; height: 22px; color: var(--acento); }
+.accesos .i { width: 22px; height: 22px; color: var(--acento); }
 .precio { font-size: 3.2rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
 .precio small { font-size: 1rem; font-weight: 500; color: var(--suave); letter-spacing: 0; }
 .importe { color: var(--acento); font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -57,7 +57,7 @@ input[type=range] { width: 100%; accent-color: var(--acento); }
 #barra { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; background: rgba(9, 13, 26, .96); border-top: 1px solid var(--borde); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); z-index: 1000; }
 #barra button { flex: 1; max-width: 110px; background: none; border: 0; border-radius: 14px; font-size: .72rem; color: var(--suave); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 0; }
 #barra button[aria-current] { background: var(--caja2); color: var(--acento); }
-#barra svg { width: 22px; height: 22px; }
+#barra .i { width: 22px; height: 22px; }
 dialog { background: var(--fondo); color: var(--texto); border: 1px solid var(--borde); border-radius: 22px 22px 0 0; width: min(560px, 100%); max-width: 100%; max-height: 90dvh; margin: auto auto 0; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; }
 dialog[open] { display: flex; flex-direction: column; gap: 12px; }
 dialog > * { flex-shrink: 0; }
@@ -74,3 +74,17 @@ td:last-child { text-align: right; font-weight: 700; }
   .btn:active, .item:active, .accesos button:active, .icono:active { transform: scale(.97); }
 }
 .marca { border-radius: 10px; }
+[hidden] { display: none !important; }
+.i { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; }
+.icono { flex: none; padding: 0; color: var(--texto); }
+.icono .i { width: 22px; height: 22px; }
+.i.lleno { fill: currentColor; }
+.pin .i { width: .95em; height: .95em; vertical-align: -.12em; }
+.grupo { display: flex; flex-direction: column; gap: 12px; }
+.dos > .campo { justify-content: space-between; }
+.dos > .btn { width: 100%; }
+select.corto { width: auto; max-width: 60%; }
+input[type=file] { width: 100%; font-size: .85rem; }
+input[type=date] { -webkit-appearance: none; appearance: none; min-height: 46px; }
+.logotipo { font-size: 1.65rem; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.logotipo span { color: #ff8a34; }

@@ -2,6 +2,7 @@ import { S, DATOS, NOMBRES, guardar, coche, electrico, cargarDatos, comparar, or
 import * as hojas from './sheets.js';
 import { vistaViaje } from './trip.js';
 import { cargadoresCerca } from './ev.js';
+import { ico } from './icons.js';
 
 const vista = document.getElementById('vista');
 const barra = document.getElementById('barra');
@@ -9,29 +10,17 @@ let actual = 'inicio';
 let turno = 0; // descarta respuestas de pantallas ya abandonadas
 let mapa = null;
 
-const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const ICONOS = {
-  inicio: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
-  mapa: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
-  lista: 'M4 21V5a2 2 0 012-2h6a2 2 0 012 2v16M2 21h14M4 10h10M14 8h2a2 2 0 012 2v6a2 2 0 004 0V8l-3-3',
-  favoritos: 'M12 20s-8-4.9-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6.1-8 11-8 11z',
-  viaje: 'M6 19a2 2 0 100-4 2 2 0 000 4zM18 9a2 2 0 100-4 2 2 0 000 4zM8 17h7a3 3 0 000-6H9a3 3 0 010-6h7',
-  descuento: 'M3 7h18v4a2 2 0 000 4v3H3v-3a2 2 0 000-4V7zM14 8v2M14 14v2',
-  alerta: 'M6 16V11a6 6 0 0112 0v5l2 2H4l2-2zM10 21h4',
-  ticket: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6',
-  coche: 'M5 17h14M4 17v-5l2-5h12l2 5v5M4 12h16M7 17v2M17 17v2',
-};
-
-function avisar(texto, ms = 5000) {
+function avisar(texto, ms = 5000, icono = '') {
   const a = document.getElementById('aviso');
   a.textContent = texto;
+  if (icono) a.insertAdjacentHTML('afterbegin', `${ico(icono)} `);
   clearTimeout(avisar.t);
   avisar.t = setTimeout(() => { a.textContent = ''; }, ms);
 }
 
 function pintarBarra() {
   const secciones = [['inicio', 'Inicio'], ['mapa', 'Mapa'], ['lista', electrico() ? 'Cargadores' : 'Gasolineras'], ['favoritos', 'Favoritos'], ['viaje', 'Viaje']];
-  barra.innerHTML = secciones.map(([k, n]) => `<button data-ir="${k}" ${k === actual ? 'aria-current="page"' : ''}>${svg(ICONOS[k])}${n}</button>`).join('');
+  barra.innerHTML = secciones.map(([k, n]) => `<button data-ir="${k}" ${k === actual ? 'aria-current="page"' : ''}>${ico(k)}${n}</button>`).join('');
 }
 barra.onclick = (e) => { const b = e.target.closest('[data-ir]'); if (b) ir(b.dataset.ir); };
 
@@ -53,9 +42,9 @@ async function usarGPS(silencioso) {
 }
 
 const buscador = () => `<form class="fila" id="buscar" role="search">
-  <button type="button" class="icono" id="gps" aria-label="Usar mi ubicación">◎</button>
+  <button type="button" class="icono" id="gps" aria-label="Usar mi ubicación">${ico('gps')}</button>
   <input class="crece" name="q" aria-label="Buscar población o dirección" placeholder="${esc(S.pos.nombre)}" enterkeyhint="search">
-  ${'webkitSpeechRecognition' in window ? '<button type="button" class="icono" id="voz" aria-label="Buscar por voz">🎙</button>' : ''}</form>`;
+  ${'webkitSpeechRecognition' in window ? `<button type="button" class="icono" id="voz" aria-label="Buscar por voz">${ico('micro')}</button>` : ''}</form>`;
 
 function activarBuscador() {
   const form = vista.querySelector('#buscar');
@@ -103,14 +92,14 @@ vista.addEventListener('click', (ev) => {
   if (b && actual !== 'viaje') hojas.estacion(b.dataset.estacion);
 });
 
-const cabecera = () => `<header class="fila entre"><div class="fila"><img class="marca" src="icon.svg" width="38" height="38" alt=""><h1>Gasolina</h1></div><button class="icono" id="menu" aria-label="Ajustes">☰</button></header>`;
+const cabecera = () => `<header class="fila entre"><div class="fila"><img class="marca" src="icon.svg" width="40" height="40" alt=""><h1 class="logotipo">surt<span>ia</span></h1></div><button class="icono" id="menu" aria-label="Ajustes">${ico('menu')}</button></header>`;
 
 // ---------- Inicio ----------
 async function vistaInicio(yo) {
   const v = coche();
   const accesos = [['descuentos', 'Descuentos', 'descuento'], ['alertas', 'Alertas', 'alerta'], ['gastos', 'Tickets', 'ticket'], ['vehiculos', 'Vehículo', 'coche']];
   vista.innerHTML = `${cabecera()}${buscador()}
-    <div class="accesos">${accesos.map(([k, n, i]) => `<button data-hoja="${k}">${svg(ICONOS[i])}${n}</button>`).join('')}</div>
+    <div class="accesos">${accesos.map(([k, n, i]) => `<button data-hoja="${k}">${ico(i)}${n}</button>`).join('')}</div>
     <div id="mejor"><div class="caja"><p class="suave">Buscando tu mejor opción…</p></div></div>
     ${electrico() ? '' : '<div id="plan"></div>'}
     <p class="suave">Precios oficiales MITECO · ${esc(DATOS.fecha)} · ${S.pos.gps ? 'GPS' : esc(S.pos.nombre)}</p>`;
@@ -154,7 +143,7 @@ async function pintarMejor(yo) {
   const fav = S.favoritas.includes(m.e.id);
   const ahorro = cercana.total - m.total;
   mejor.innerHTML = `<div class="lista"><div class="caja destacada">
-      <div class="fila entre"><h2>Tu mejor opción ahora</h2><button class="icono" id="fav" aria-label="Favorita" aria-pressed="${fav}">${fav ? '♥' : '♡'}</button></div>
+      <div class="fila entre"><h2>Tu mejor opción ahora</h2><button class="icono" id="fav" aria-label="Favorita" aria-pressed="${fav}">${ico('favoritos', fav ? 'lleno' : '')}</button></div>
       <div class="fila">${inicial(m.e.marca)}<div class="crece"><h3>${esc(m.e.marca)}</h3><p class="suave">${km(m.km)} ${m.real ? 'por carretera' : 'aprox.'} · ${esc(m.e.localidad)}</p></div></div>
       <div class="fila entre"><div><p class="suave">${NOMBRES[coche().fuel]}</p><p class="precio">${pl(m.precio)} <small>€/L</small></p></div><p id="tendencia" class="suave"></p></div>
       <div class="datos"><div>${d ? `-${d.valor} ${d.tipo === 'pct' ? '%' : 'cts'}` : 'No'}<span>Descuento</span></div><div>${km(m.km * 2)}<span>Ida y vuelta</span></div><div>${eur(m.viaje)}<span>Desplazamiento</span></div></div>
@@ -177,7 +166,7 @@ async function pintarMejor(yo) {
     if (!ayer || !t) return;
     const dif = m.e.precios[coche().fuel] - ayer.precio;
     t.className = dif > 0.0005 ? 'caro' : dif < -0.0005 ? 'barato' : 'medio';
-    t.textContent = Math.abs(dif) <= 0.0005 ? '= igual que ayer' : `${dif > 0 ? '▲' : '▼'} ${pl(Math.abs(dif))} desde ayer`;
+    t.innerHTML = Math.abs(dif) <= 0.0005 ? `${ico('igual')} igual que ayer` : `${ico(dif > 0 ? 'sube' : 'baja')} ${pl(Math.abs(dif))} desde ayer`;
   } catch { /* sin tendencia */ }
 }
 
@@ -188,8 +177,8 @@ function pintarPlan() {
   const l = litros(0);
   caja.innerHTML = `<div class="caja"><h2>Planifica tu repostaje</h2>${selectorFuel()}
     <p class="suave">${v.deposito} L · ${dec(v.consumo)} L/100 km · autonomía total ${Math.round(total)} km</p>
-    <label class="campo">Depósito actual: <b id="t1">${Math.round(total * S.nivel / 100)} km (${S.nivel} %)</b><input type="range" id="nivel" min="0" max="95" step="5" value="${S.nivel}"></label>
-    <label class="campo">Autonomía deseada: <b id="t2">${Math.round(total * S.objetivo / 100)} km</b><input type="range" id="objetivo" min="10" max="100" step="5" value="${S.objetivo}"></label>
+    <label class="campo"><span>Depósito actual: <b id="t1">${Math.round(total * S.nivel / 100)} km (${S.nivel} %)</b></span><input type="range" id="nivel" min="0" max="95" step="5" value="${S.nivel}"></label>
+    <label class="campo"><span>Autonomía deseada: <b id="t2">${Math.round(total * S.objetivo / 100)} km</b></span><input type="range" id="objetivo" min="10" max="100" step="5" value="${S.objetivo}"></label>
     <div class="chips">${[10, 20, 30, 0].map((n) => `<button class="btn ${S.importe === n ? 'activo' : ''}" data-importe="${n}">${n ? `${n} €` : 'Lleno'}</button>`).join('')}</div>
     <p>Repostaje: <b>${S.importe ? `${S.importe} €` : `${dec(l)} L`}</b></p></div>`;
   activarFuel();
@@ -231,7 +220,7 @@ async function vistaMapa(yo) {
       const lista = await cargadoresCerca(S.pos, S.radio);
       if (yo !== turno) return;
       for (const c of lista.slice(0, 150)) {
-        L.marker([c.lat, c.lon], { icon: L.divIcon({ className: 'pin', html: c.kw ? `⚡${c.kw}` : '⚡' }) })
+        L.marker([c.lat, c.lon], { icon: L.divIcon({ className: 'pin', html: `${ico('rayo')}${Number(c.kw) || ''}` }) })
           .bindPopup(`<b>${esc(c.nombre)}</b><br>${esc(c.conectores)}<br><a href="${comoLlegar(c)}" target="_blank" rel="noopener">Cómo llegar</a>`).addTo(capa);
       }
       cuenta.textContent = `${lista.length} cargadores · ${S.radio} km`;
@@ -266,7 +255,7 @@ async function vistaMapa(yo) {
 async function vistaLista(yo) {
   const ev = electrico();
   vista.innerHTML = `<h1>${ev ? 'Cargadores' : 'Gasolineras'}</h1>${buscador()}${ev ? '' : selectorFuel()}
-    <label class="campo">Radio: <b id="rt">${S.radio} km</b><input type="range" id="radio" min="2" max="50" step="1" value="${S.radio}"></label>
+    <label class="campo"><span>Radio: <b id="rt">${S.radio} km</b></span><input type="range" id="radio" min="2" max="50" step="1" value="${S.radio}"></label>
     ${ev ? '' : `<div class="chips">${[['real', 'Coste real'], ['precio', 'Precio'], ['distancia', 'Cercanía']].map(([k, n]) => `<button class="btn ${S.orden === k ? 'activo' : ''}" data-orden="${k}">${n}</button>`).join('')}</div>
     <label class="fila"><input type="checkbox" id="abiertas" ${S.soloAbiertas ? 'checked' : ''}> Solo abiertas ahora</label>`}
     <div class="lista" id="res"><p class="suave">Cargando…</p></div>`;
@@ -328,7 +317,7 @@ function comprobarAlertas() {
   const cumplidas = hojas.alertasCumplidas((fuel) => enRadio(S.pos, S.radio, fuel));
   if (!cumplidas.length) return;
   const texto = cumplidas.map((c) => `${NOMBRES[c.a.fuel]} a ${pl(c.precio)} €/L en ${c.e.marca} (${c.e.localidad})`).join(' · ');
-  avisar(`🔔 ${texto}`, 9000);
+  avisar(texto, 9000, 'alerta');
   if ('Notification' in window && Notification.permission === 'granted' && texto !== comprobarAlertas.ultimo) {
     navigator.serviceWorker?.ready.then((r) => r.showNotification('Precio alcanzado', { body: texto, icon: 'icon-180.png' }));
   }
@@ -350,9 +339,19 @@ async function arrancar() {
   render();
   comprobarAlertas();
   usarGPS(true);
-  setInterval(async () => {
-    try { await cargarDatos(); comprobarAlertas(); } catch { /* se reintenta luego */ }
-  }, 30 * 60 * 1000);
+  let ultima = Date.now();
+  const refrescar = async () => {
+    if (document.hidden || Date.now() - ultima < 10 * 60 * 1000) return;
+    try {
+      await cargarDatos();
+      ultima = Date.now();
+      // No se repinta si estás escribiendo en una hoja o viendo la ruta.
+      if (!document.getElementById('hoja').open && actual !== 'viaje') render();
+      comprobarAlertas();
+    } catch { /* se reintenta luego */ }
+  };
+  document.addEventListener('visibilitychange', refrescar);
+  setInterval(refrescar, 60 * 1000);
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

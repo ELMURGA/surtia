@@ -1,6 +1,8 @@
 import { historico } from '../lib/miteco.js';
+import { permitido } from '../lib/limite.js';
 
 export default async function handler(req, res) {
+  if (!permitido(req, res, 40)) return;
   try {
     const q = new URL(req.url, 'http://x').searchParams;
     const data = await historico({

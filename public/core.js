@@ -11,8 +11,40 @@ const INICIAL = {
   pos: { lat: 40.4168, lon: -3.7038, nombre: 'Madrid', gps: false },
 };
 
+// Lo guardado o importado acaba pintado en pantalla: se valida campo a campo.
+export function sanear(d) {
+  const n = (x, def, min, max) => (Number.isFinite(+x) && x !== null && x !== '' ? Math.min(max, Math.max(min, +x)) : def);
+  const t = (x, max = 120) => String(x ?? '').slice(0, max);
+  const id = (x) => (/^\w{1,20}$/.test(x) ? String(x) : '');
+  const uno = (x, validos) => (validos.includes(x) ? x : validos[0]);
+  const lista = (x) => (Array.isArray(x) ? x.slice(0, 2000).filter((y) => y !== null && y !== undefined) : []);
+  const fuel = (x) => (Object.hasOwn(NOMBRES, x) ? x : 'diesel');
+  const base = structuredClone(INICIAL);
+  const o = { ...base, ...(d && typeof d === 'object' ? d : {}) };
+  const vehiculos = lista(o.vehiculos).filter((v) => id(v.id)).map((v) => ({
+    id: id(v.id), nombre: t(v.nombre, 40), tipo: uno(v.tipo, ['combustion', 'electrico']), fuel: fuel(v.fuel),
+    deposito: n(v.deposito, 55, 1, 2000), consumo: n(v.consumo, 5.5, 1, 100), bateria: n(v.bateria, 60, 1, 1000), consumoE: n(v.consumoE, 17, 1, 200),
+  }));
+  const pos = o.pos || {};
+  return {
+    vehiculos: vehiculos.length ? vehiculos : base.vehiculos,
+    activo: id(o.activo),
+    nivel: n(o.nivel, 30, 0, 100), objetivo: n(o.objetivo, 100, 10, 100), importe: uno(+o.importe, [0, 10, 20, 30]),
+    radio: n(o.radio, 10, 2, 50), orden: uno(o.orden, ['real', 'precio', 'distancia']), soloAbiertas: o.soloAbiertas === true,
+    descuentos: lista(o.descuentos).map((x) => ({ marca: t(x.marca, 60), tipo: uno(x.tipo, ['cts', 'pct']), valor: n(x.valor, 0, 0, 100) })),
+    favoritas: lista(o.favoritas).filter((x) => /^\d{1,7}$/.test(x)).map(String),
+    alertas: lista(o.alertas).map((x) => ({ estacionId: /^\d{1,7}$/.test(x.estacionId) ? String(x.estacionId) : '', fuel: fuel(x.fuel), precio: n(x.precio, 0, 0, 100) })),
+    gastos: lista(o.gastos).filter((g) => id(g.id) && /^\d{4}-\d{2}-\d{2}$/.test(g.fecha)).map((g) => ({
+      id: id(g.id), fecha: g.fecha, vehiculo: id(g.vehiculo), estacion: t(g.estacion, 80),
+      litros: n(g.litros, 0, 0, 100000), precio: n(g.precio, 0, 0, 100), total: n(g.total, 0, 0, 1000000), odometro: n(g.odometro, 0, 0, 10000000),
+    })),
+    ocmKey: /^[\w-]{0,80}$/.test(o.ocmKey) ? o.ocmKey : '',
+    pos: { lat: n(pos.lat, 40.4168, -90, 90), lon: n(pos.lon, -3.7038, -180, 180), nombre: t(pos.nombre || 'Madrid'), gps: pos.gps === true },
+  };
+}
+
 function leer() {
-  try { return { ...structuredClone(INICIAL), ...JSON.parse(localStorage.getItem('gasolina') || '{}') }; }
+  try { return sanear(JSON.parse(localStorage.getItem('gasolina') || '{}')); }
   catch { return structuredClone(INICIAL); }
 }
 export const S = leer();

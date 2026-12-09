@@ -1,9 +1,11 @@
 import { estaciones } from '../lib/miteco.js';
+import { permitido } from '../lib/limite.js';
 
 export default async function handler(req, res) {
+  if (!permitido(req, res, 30)) return;
   try {
     const data = await estaciones();
-    res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=3600');
+    res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=600');
     res.status(200).json(data);
   } catch (e) {
     console.error(e);

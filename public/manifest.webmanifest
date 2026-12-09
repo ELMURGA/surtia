@@ -1,7 +1,7 @@
 {
-  "name": "Gasolina",
-  "short_name": "Gasolina",
-  "description": "Precios oficiales de carburante cerca de ti",
+  "name": "Surtia",
+  "short_name": "Surtia",
+  "description": "Reposta donde más ahorras, con precios oficiales",
   "lang": "es",
   "start_url": "/",
   "display": "standalone",

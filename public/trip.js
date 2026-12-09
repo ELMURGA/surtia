@@ -1,6 +1,7 @@
 // Viaje: ruta, paradas más baratas y cargadores.
 import { S, DATOS, NOMBRES, coche, electrico, distancia, precioFinal, geocodificar, esc, eur, pl, km, dec } from './core.js';
 import { cargadoresRuta } from './ev.js';
+import { ico } from './icons.js';
 
 export async function calcularRuta(origen, destino) {
   const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${origen.lon},${origen.lat};${destino.lon},${destino.lat}?overview=full&geometries=geojson`);
@@ -64,9 +65,9 @@ export function vistaViaje(el, { avisar, abrirEstacion }) {
   el.innerHTML = `
     <h1>Planifica tu viaje</h1>
     <form class="caja" id="fviaje">
-      <label class="campo">Origen<input name="origen" placeholder="Mi ubicación actual (${esc(S.pos.nombre)})" value="${esc(memoria.origen)}"></label>
+      <label class="campo">Origen<input name="origen" placeholder="${S.pos.gps ? 'Mi ubicación actual' : esc(S.pos.nombre)}" value="${esc(memoria.origen)}"></label>
       <label class="campo">Destino<input name="destino" required placeholder="Ciudad o dirección" value="${esc(memoria.destino)}"></label>
-      <label class="campo">${electrico() ? 'Batería' : 'Depósito'} al salir: <span id="nv">${S.nivel} %</span><input type="range" name="nivel" min="5" max="100" step="5" value="${S.nivel}"></label>
+      <label class="campo"><span>${electrico() ? 'Batería' : 'Depósito'} al salir: <b id="nv">${S.nivel} %</b></span><input type="range" name="nivel" min="5" max="100" step="5" value="${S.nivel}"></label>
       <p class="suave">${esc(v.nombre)} · ${electrico() ? `${v.bateria} kWh · ${dec(v.consumoE)} kWh/100 km` : `${NOMBRES[v.fuel]} · ${v.deposito} L · ${dec(v.consumo)} L/100 km`}</p>
       <button class="btn principal">${electrico() ? 'Calcular ruta y cargadores' : 'Calcular ruta y paradas'}</button>
     </form>
@@ -87,7 +88,7 @@ export function vistaViaje(el, { avisar, abrirEstacion }) {
       const destino = (await geocodificar(memoria.destino))[0];
       if (!origen || !destino) throw new Error('No encuentro esa dirección');
       const ruta = await calcularRuta(origen, destino);
-      const cabecera = `<div class="caja"><h3>${km(ruta.km)} · ${duracion(ruta.min)}</h3><p class="suave">${esc(origen.nombre)} → ${esc(destino.nombre)}</p>`;
+      const cabecera = `<div class="caja"><h3>${km(ruta.km)} · ${duracion(ruta.min)}</h3><p class="suave">${esc(origen.nombre)} ${ico('flecha')} ${esc(destino.nombre)}</p>`;
       const maps = `<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${origen.lat},${origen.lon}&destination=${destino.lat},${destino.lon}`;
 
       if (electrico()) {

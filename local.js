@@ -8,6 +8,7 @@ import estaciones from './api/estaciones.js';
 import historico from './api/historico.js';
 
 const raiz = fileURLToPath(new URL('./public', import.meta.url));
+const cabeceras = JSON.parse(await readFile(new URL('./vercel.json', import.meta.url))).headers[0].headers;
 const puerto = Number(process.env.PORT) || 4180;
 const tipos = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -16,6 +17,7 @@ const tipos = {
 const rutas = { '/api/estaciones': estaciones, '/api/historico': historico };
 
 createServer(async (req, res) => {
+  for (const c of cabeceras) res.setHeader(c.key, c.value);
   const { pathname } = new URL(req.url, 'http://x');
   if (rutas[pathname]) {
     res.status = (c) => { res.statusCode = c; return res; };
@@ -38,4 +40,4 @@ createServer(async (req, res) => {
     res.statusCode = 404;
     res.end('No encontrado');
   }
-}).listen(puerto, '127.0.0.1', () => console.log(`Gasolina en http://localhost:${puerto}`));
+}).listen(puerto, '127.0.0.1', () => console.log(`Surtia en http://localhost:${puerto}`));

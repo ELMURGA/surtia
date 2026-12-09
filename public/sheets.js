@@ -1,5 +1,6 @@
 // Hojas: ficha de gasolinera, vehículos, descuentos, alertas, gastos y ajustes.
-import { S, DATOS, NOMBRES, guardar, coche, abierta, precioFinal, descuentoDe, comoLlegar, esc, eur, pl, dec } from './core.js';
+import { S, DATOS, NOMBRES, guardar, coche, abierta, precioFinal, descuentoDe, comoLlegar, sanear, esc, eur, pl, dec } from './core.js';
+import { ico } from './icons.js';
 
 const hoja = document.getElementById('hoja');
 let alCerrar = () => {};
@@ -8,7 +9,7 @@ hoja.addEventListener('close', () => alCerrar());
 hoja.addEventListener('click', (e) => { if (e.target === hoja) hoja.close(); });
 
 function abrir(titulo, html) {
-  hoja.innerHTML = `<div class="fila entre"><h1>${esc(titulo)}</h1><button class="icono" data-cerrar aria-label="Cerrar">✕</button></div>${html}`;
+  hoja.innerHTML = `<div class="fila entre"><h1>${esc(titulo)}</h1><button class="icono" data-cerrar aria-label="Cerrar">${ico('cerrar')}</button></div>${html}`;
   hoja.querySelector('[data-cerrar]').onclick = () => hoja.close();
   if (!hoja.open) hoja.showModal();
   hoja.scrollTop = 0;
@@ -32,10 +33,10 @@ export function estacion(id) {
   abrir(e.marca, `
     <p class="suave">${esc(e.dir)}, ${esc(e.cp)} ${esc(e.localidad)}</p>
     <p class="${estado ? 'abierto' : estado === false ? 'cerrado' : 'suave'}">${estado ? 'Abierta ahora' : estado === false ? 'Cerrada ahora' : 'Horario'} · <span class="suave">${esc(e.horario)}</span></p>
-    <div class="dos"><a class="btn principal" target="_blank" rel="noopener" href="${comoLlegar(e)}">Cómo llegar</a><button class="btn ${fav ? 'activo' : ''}" id="fav">${fav ? '♥ En favoritos' : '♡ Guardar'}</button></div>
+    <div class="dos"><a class="btn principal" target="_blank" rel="noopener" href="${comoLlegar(e)}">Cómo llegar</a><button class="btn ${fav ? 'activo' : ''}" id="fav">${ico('favoritos', fav ? 'lleno' : '')}${fav ? 'En favoritos' : 'Guardar'}</button></div>
     <div class="caja"><h2>Precios oficiales</h2><table>${Object.entries(e.precios).map(([k]) => `<tr><td>${NOMBRES[k]}</td><td>${d ? `<s class="suave">${pl(e.precios[k])}</s> ` : ''}${pl(precioFinal(e, k))} €</td></tr>`).join('')}</table>
     <p class="suave">${d ? 'Con tu descuento aplicado. ' : ''}Datos MITECO de ${esc(DATOS.fecha)}.</p></div>
-    <div class="caja"><div class="fila entre"><h2>Histórico</h2><select id="hfuel" style="width:auto">${opciones(Object.fromEntries(Object.keys(e.precios).map((k) => [k, NOMBRES[k]])), fuel)}</select></div>
+    <div class="caja"><div class="fila entre"><h2>Histórico</h2><select id="hfuel" class="corto">${opciones(Object.fromEntries(Object.keys(e.precios).map((k) => [k, NOMBRES[k]])), fuel)}</select></div>
       <div class="chips">${[7, 14, 30].map((n) => `<button class="btn" data-dias="${n}">${n} días</button>`).join('')}</div><div id="graf"></div></div>
     <div class="dos"><button class="btn" id="alerta">Crear alerta</button><button class="btn" id="gasto">Anotar repostaje</button></div>`);
   $('#fav').onclick = () => { alternarFavorita(id); estacion(id); };
@@ -81,7 +82,7 @@ export function vehiculos(editar) {
     <form class="caja">
       <label class="campo">Nombre<input name="nombre" required value="${esc(v.nombre)}"></label>
       <label class="campo">Tipo<select name="tipo">${opciones({ combustion: 'Combustión / híbrido', electrico: 'Eléctrico' }, v.tipo)}</select></label>
-      <div data-solo="combustion"><label class="campo">Combustible<select name="fuel">${opciones(NOMBRES, v.fuel)}</select></label>
+      <div data-solo="combustion" class="grupo"><label class="campo">Combustible<select name="fuel">${opciones(NOMBRES, v.fuel)}</select></label>
         <div class="dos"><label class="campo">Depósito (L)<input name="deposito" type="number" min="1" step="1" required value="${v.deposito}"></label><label class="campo">Consumo (L/100 km)<input name="consumo" type="number" min="1" step="0.1" required value="${v.consumo}"></label></div></div>
       <div data-solo="electrico" class="dos"><label class="campo">Batería (kWh)<input name="bateria" type="number" min="1" step="0.1" required value="${v.bateria}"></label><label class="campo">Consumo (kWh/100 km)<input name="consumoE" type="number" min="1" step="0.1" required value="${v.consumoE}"></label></div>
       <button class="btn principal">Guardar y usar</button>
@@ -113,7 +114,7 @@ export function descuentos() {
   const marcas = [...new Set(DATOS.estaciones.map((e) => e.marca))].sort();
   abrir('Descuentos', `
     <p class="suave">Tarjetas, apps o cupones que ya usas. Se restan al comparar.</p>
-    <div class="lista">${S.descuentos.map((d, i) => `<div class="item"><div class="crece"><strong>${esc(d.marca)}</strong></div><div class="valor">-${dec(d.valor, 0 + (d.valor % 1 ? 1 : 0))} ${d.tipo === 'pct' ? '%' : 'cts/L'}</div><button class="icono" data-quitar="${i}" aria-label="Quitar">✕</button></div>`).join('')}</div>
+    <div class="lista">${S.descuentos.map((d, i) => `<div class="item"><div class="crece"><strong>${esc(d.marca)}</strong></div><div class="valor">-${dec(d.valor, 0 + (d.valor % 1 ? 1 : 0))} ${d.tipo === 'pct' ? '%' : 'cts/L'}</div><button class="icono" data-quitar="${i}" aria-label="Quitar">${ico('cerrar')}</button></div>`).join('')}</div>
     <form class="caja"><label class="campo">Marca<input name="marca" list="marcas" required placeholder="Repsol, Cepsa, Ballenoil…"></label><datalist id="marcas">${marcas.map((m) => `<option value="${esc(m)}">`).join('')}</datalist>
       <div class="dos"><label class="campo">Descuento<input name="valor" type="number" min="0.1" step="0.1" required></label><label class="campo">Tipo<select name="tipo">${opciones({ cts: 'céntimos por litro', pct: '% sobre el precio' }, 'cts')}</select></label></div>
       <button class="btn principal">Añadir descuento</button></form>`);
@@ -141,7 +142,7 @@ export function alertas(previo = {}) {
   const fuel = previo.fuel || coche().fuel;
   abrir('Alertas de precio', `
     <p class="suave">Se comprueban cada vez que abres la app (y cada 30 minutos mientras esté abierta).</p>
-    <div class="lista">${S.alertas.map((a, i) => `<div class="item"><div class="crece"><strong>${esc(a.estacionId ? DATOS.porId.get(a.estacionId)?.marca || 'Gasolinera' : 'En mi zona')}</strong><p class="suave">${NOMBRES[a.fuel]}</p></div><div class="valor">≤ ${pl(a.precio)}</div><button class="icono" data-quitar="${i}" aria-label="Quitar">✕</button></div>`).join('')}</div>
+    <div class="lista">${S.alertas.map((a, i) => `<div class="item"><div class="crece"><strong>${esc(a.estacionId ? DATOS.porId.get(a.estacionId)?.marca || 'Gasolinera' : 'En mi zona')}</strong><p class="suave">${NOMBRES[a.fuel]}</p></div><div class="valor">${pl(a.precio)}<span>o menos</span></div><button class="icono" data-quitar="${i}" aria-label="Quitar">${ico('cerrar')}</button></div>`).join('')}</div>
     <form class="caja"><p>${e ? `Para <strong>${esc(e.marca)}</strong> (${esc(e.localidad)})` : 'Cualquier gasolinera de mi zona'}</p>
       <div class="dos"><label class="campo">Combustible<select name="fuel">${opciones(NOMBRES, fuel)}</select></label><label class="campo">Avisar si baja a (€/L)<input name="precio" type="number" min="0.1" step="0.001" required value="${e ? (precioFinal(e, fuel) - 0.02).toFixed(3) : ''}"></label></div>
       <button class="btn principal">Crear alerta</button></form>`);
@@ -174,6 +175,7 @@ async function leerTicket(archivo, estado) {
     await new Promise((ok, mal) => {
       const s = document.createElement('script');
       s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      s.integrity = 'sha256-qOKZGNCYsrBuEBK9rv+0rsBEXF1WVHCQI+C9H0QqgOg=';
       s.crossOrigin = 'anonymous';
       s.onload = ok;
       s.onerror = () => { s.remove(); mal(new Error('Sin conexión')); };
@@ -181,7 +183,7 @@ async function leerTicket(archivo, estado) {
     });
   }
   estado.textContent = 'Leyendo el ticket…';
-  const { data } = await window.Tesseract.recognize(archivo, 'spa');
+  const { data } = await window.Tesseract.recognize(archivo, 'spa', { workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js' });
   return interpretarTicket(data.text);
 }
 
@@ -219,7 +221,7 @@ export function gastos(previo = {}, filtro = S.activo) {
       <div class="dos"><label class="campo">Litros<input name="litros" type="number" min="0" step="0.01"></label><label class="campo">€/L<input name="precio" type="number" min="0" step="0.001" value="${previo.precio ? previo.precio.toFixed(3) : ''}"></label>
         <label class="campo">Total (€)<input name="total" type="number" min="0.01" step="0.01" required></label><label class="campo">Km del coche<input name="odometro" type="number" min="0" step="1"></label></div>
       <button class="btn principal">Guardar</button></form>
-    <div class="lista">${lista.map((g) => `<div class="item"><div class="crece"><strong>${esc(g.estacion || 'Repostaje')}</strong><p class="suave">${esc(g.fecha)} · ${esc(coches[g.vehiculo] || '')}${g.litros ? ` · ${dec(g.litros, 2)} L` : ''}</p></div><div class="valor">${eur(g.total)}</div><button class="icono" data-quitar="${esc(g.id)}" aria-label="Borrar">✕</button></div>`).join('')}</div>
+    <div class="lista">${lista.map((g) => `<div class="item"><div class="crece"><strong>${esc(g.estacion || 'Repostaje')}</strong><p class="suave">${esc(g.fecha)} · ${esc(coches[g.vehiculo] || '')}${g.litros ? ` · ${dec(g.litros, 2)} L` : ''}</p></div><div class="valor">${eur(g.total)}</div><button class="icono" data-quitar="${esc(g.id)}" aria-label="Borrar">${ico('cerrar')}</button></div>`).join('')}</div>
     ${lista.length ? '<button class="btn" id="csv">Exportar CSV</button>' : ''}`);
   const form = $('form');
   const calcular = (e) => {
@@ -257,7 +259,7 @@ export function gastos(previo = {}, filtro = S.activo) {
     // Las comillas y el apóstrofo evitan que Excel ejecute fórmulas.
     const celda = (x) => `"${String(x).replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
     const filas = lista.map((g) => [g.fecha, coches[g.vehiculo] || '', g.estacion, g.litros, g.precio, g.total, g.odometro].map(celda).join(';'));
-    descargar('gastos-gasolina.csv', 'text/csv', `﻿Fecha;Vehículo;Gasolinera;Litros;€/L;Total;Km\n${filas.join('\n')}`);
+    descargar('gastos-surtia.csv', 'text/csv', `﻿Fecha;Vehículo;Gasolinera;Litros;€/L;Total;Km\n${filas.join('\n')}`);
   };
 }
 
@@ -267,18 +269,16 @@ export function ajustes() {
       <button class="btn" id="exportar">Descargar copia</button><label class="campo">Restaurar copia<input type="file" accept="application/json" id="importar"></label></div>
     <div class="caja"><h2>Cargadores eléctricos</h2><label class="campo">Clave de Open Charge Map (opcional, gratuita)<input id="ocm" type="password" autocomplete="off" value="${esc(S.ocmKey)}"></label>
       <p class="suave">Sin clave se usa OpenStreetMap. La clave se pide en <a href="https://openchargemap.org/site/develop/api" target="_blank" rel="noopener">openchargemap.org</a>.</p></div>
-    <div class="caja"><h2>Instalar en el móvil</h2><p class="suave">iPhone: Safari → Compartir → «Añadir a pantalla de inicio». Android: menú de Chrome → «Instalar aplicación».</p></div>
+    <div class="caja"><h2>Instalar en el móvil</h2><p class="suave">iPhone: en Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». Android: en el menú de Chrome, «Instalar aplicación».</p></div>
     <p class="suave">Precios: Ministerio para la Transición Ecológica (MITECO), ${esc(DATOS.fecha)}. Mapas y direcciones: © OpenStreetMap, OSRM y Photon.</p>`);
   $('#ocm').onchange = (e) => { S.ocmKey = e.target.value.trim(); guardar(); };
-  $('#exportar').onclick = () => { const { ocmKey, ...copia } = S; descargar('gasolina-copia.json', 'application/json', JSON.stringify(copia)); };
+  $('#exportar').onclick = () => { const { ocmKey, ...copia } = S; descargar('surtia-copia.json', 'application/json', JSON.stringify(copia)); };
   $('#importar').onchange = async (e) => {
     try {
       const d = JSON.parse(await e.target.files[0].text());
       if (!Array.isArray(d.vehiculos) || !d.vehiculos.length) throw new Error();
-      // Los identificadores acaban en atributos HTML: solo letras y números.
-      if (![...d.vehiculos, ...(d.gastos || [])].every((x) => /^\w+$/.test(x.id))) throw new Error();
       if (!confirm('Se sustituirán los datos de este dispositivo. ¿Continuar?')) return;
-      Object.assign(S, d);
+      Object.assign(S, sanear({ ...d, ocmKey: S.ocmKey }));
       guardar();
       location.reload();
     } catch { alert('Ese archivo no es una copia válida.'); }
