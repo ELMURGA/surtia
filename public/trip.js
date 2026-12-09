@@ -1,7 +1,8 @@
 // Viaje: ruta, paradas más baratas y cargadores.
-import { S, DATOS, NOMBRES, coche, electrico, distancia, precioFinal, geocodificar, esc, eur, pl, km, dec } from './core.js';
+import { S, DATOS, comoLlegar, NOMBRES, coche, electrico, distancia, precioFinal, esc, eur, pl, km, dec } from './core.js';
 import { cargadoresRuta } from './ev.js';
 import { ico } from './icons.js';
+import { autocompletar, resolver } from './lugares.js';
 
 export async function calcularRuta(origen, destino) {
   const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${origen.lon},${origen.lat};${destino.lon},${destino.lat}?overview=full&geometries=geojson`);
@@ -75,6 +76,8 @@ export function vistaViaje(el, { avisar, abrirEstacion }) {
 
   const form = el.querySelector('#fviaje');
   const res = el.querySelector('#rviaje');
+  autocompletar(form.origen);
+  autocompletar(form.destino);
   form.nivel.oninput = () => { S.nivel = +form.nivel.value; el.querySelector('#nv').textContent = `${S.nivel} %`; };
   res.onclick = (ev) => { const b = ev.target.closest('[data-estacion]'); if (b) abrirEstacion(b.dataset.estacion); };
 
@@ -84,20 +87,20 @@ export function vistaViaje(el, { avisar, abrirEstacion }) {
     memoria.destino = form.destino.value.trim();
     res.innerHTML = '<p class="suave">Calculando ruta…</p>';
     try {
-      const origen = memoria.origen ? (await geocodificar(memoria.origen))[0] : S.pos;
-      const destino = (await geocodificar(memoria.destino))[0];
+      const origen = memoria.origen ? (form.origen._lugar ?? await resolver(memoria.origen)) : S.pos;
+      const destino = form.destino._lugar ?? await resolver(memoria.destino);
       if (!origen || !destino) throw new Error('No encuentro esa dirección');
       const ruta = await calcularRuta(origen, destino);
       const cabecera = `<div class="caja"><h3>${km(ruta.km)} · ${duracion(ruta.min)}</h3><p class="suave">${esc(origen.nombre)} ${ico('flecha')} ${esc(destino.nombre)}</p>`;
-      const maps = `<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${origen.lat},${origen.lon}&destination=${destino.lat},${destino.lon}`;
+      const maps = `<button class="btn" ${comoLlegar(destino, origen)}>Abrir ruta en el mapa</button>`;
 
       if (electrico()) {
         const kwh = ruta.km * v.consumoE / 100;
         res.innerHTML = `${cabecera}<p>${dec(kwh)} kWh estimados</p></div><p class="suave">Buscando cargadores…</p>`;
         const alcance = v.bateria * S.nivel / v.consumoE;
         const lista = junto(ruta, await cargadoresRuta(ruta.puntos), 0.6);
-        res.innerHTML = `${cabecera}<p>${dec(kwh)} kWh estimados · ${lista.length} cargadores junto a la ruta</p><p class="suave">Autonomía actual estimada: ${Math.round(alcance)} km</p>${maps}">Abrir ruta en Google Maps</a></div>
-          ${lista.slice(0, 80).map((c) => `<a class="item" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lon}">
+        res.innerHTML = `${cabecera}<p>${dec(kwh)} kWh estimados · ${lista.length} cargadores junto a la ruta</p><p class="suave">Autonomía actual estimada: ${Math.round(alcance)} km</p>${maps}</div>
+          ${lista.slice(0, 80).map((c) => `<a class="item" href="#" ${comoLlegar(c)}>
             <div class="crece"><strong>${esc(c.nombre)}</strong><p class="suave">Km ${Math.round(c.enKm)}${c.kw ? ` · ${c.kw} kW` : ''} · a ${km(c.desvio)} del trazado</p>
             <p class="suave ${c.enKm <= alcance ? 'abierto' : ''}">${c.enKm <= alcance ? 'Alcanzable con la batería actual' : 'Hará falta cargar antes'}</p></div></a>`).join('')}`;
       } else {
@@ -109,7 +112,7 @@ export function vistaViaje(el, { avisar, abrirEstacion }) {
         const tarjeta = (c, extra) => `<button class="item" data-estacion="${esc(c.id)}"><div class="crece"><strong>${esc(c.marca)}</strong><p class="suave">Km ${Math.round(c.enKm)} · ${esc(c.localidad)} · a ${km(c.desvio)}</p></div><div class="valor">${pl(c.precio)}<span>${extra}</span></div></button>`;
         res.innerHTML = `${cabecera}
           <p>${dec(consumidos)} L de consumo · <span class="importe">${eur(consumidos * media)}</span> en combustible</p>
-          ${maps}${conParada ? `&waypoints=${encodeURIComponent(conParada)}` : ''}">Abrir ruta${conParada ? ' con paradas' : ''}</a></div>
+          <button class="btn" ${comoLlegar(destino, origen, conParada)}>Abrir ruta${conParada ? ' con paradas' : ''} en el mapa</button></div>
           <h2>${paradas.length ? 'Paradas recomendadas' : incompleto ? 'Sin gasolinera alcanzable' : 'Llegas sin repostar'}</h2>
           ${paradas.map((p) => tarjeta(p, `${dec(p.litros)} L · ${eur(p.coste)}`)).join('')}
           ${incompleto ? '<p class="suave cerrado">Ojo: hay un tramo sin gasolinera dentro de tu autonomía. Reposta antes de salir.</p>' : ''}

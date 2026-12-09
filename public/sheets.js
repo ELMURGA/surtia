@@ -1,8 +1,22 @@
 // Hojas: ficha de gasolinera, vehículos, descuentos, alertas, gastos y ajustes.
-import { S, DATOS, NOMBRES, guardar, coche, abierta, precioFinal, descuentoDe, comoLlegar, sanear, esc, eur, pl, dec } from './core.js';
+import { S, DATOS, NOMBRES, guardar, coche, abierta, precioFinal, descuentoDe, comoLlegar, enlaceMapa, esApple, sanear, esc, eur, pl, dec } from './core.js';
 import { ico } from './icons.js';
 
 const hoja = document.getElementById('hoja');
+
+// Mientras hay una ventana abierta, la página de detrás no debe moverse (en iPhone tampoco).
+let bloqueos = 0, guardadoY = 0;
+export function bloquearFondo(dialogo) {
+  if (bloqueos++ === 0) {
+    guardadoY = window.scrollY;
+    document.body.style.cssText += `;position:fixed;top:-${guardadoY}px;left:0;right:0;overflow:hidden`;
+  }
+  dialogo.addEventListener('close', () => {
+    if (--bloqueos > 0) return;
+    document.body.style.position = document.body.style.top = document.body.style.left = document.body.style.right = document.body.style.overflow = '';
+    window.scrollTo(0, guardadoY);
+  }, { once: true });
+}
 let alCerrar = () => {};
 export const configurar = (fn) => { alCerrar = fn; };
 hoja.addEventListener('close', () => alCerrar());
@@ -11,7 +25,7 @@ hoja.addEventListener('click', (e) => { if (e.target === hoja) hoja.close(); });
 function abrir(titulo, html) {
   hoja.innerHTML = `<div class="fila entre"><h1>${esc(titulo)}</h1><button class="icono" data-cerrar aria-label="Cerrar">${ico('cerrar')}</button></div>${html}`;
   hoja.querySelector('[data-cerrar]').onclick = () => hoja.close();
-  if (!hoja.open) hoja.showModal();
+  if (!hoja.open) { hoja.showModal(); bloquearFondo(hoja); }
   hoja.scrollTop = 0;
 }
 const $ = (s) => hoja.querySelector(s);
@@ -33,7 +47,7 @@ export function estacion(id) {
   abrir(e.marca, `
     <p class="suave">${esc(e.dir)}, ${esc(e.cp)} ${esc(e.localidad)}</p>
     <p class="${estado ? 'abierto' : estado === false ? 'cerrado' : 'suave'}">${estado ? 'Abierta ahora' : estado === false ? 'Cerrada ahora' : 'Horario'} · <span class="suave">${esc(e.horario)}</span></p>
-    <div class="dos"><a class="btn principal" target="_blank" rel="noopener" href="${comoLlegar(e)}">Cómo llegar</a><button class="btn ${fav ? 'activo' : ''}" id="fav">${ico('favoritos', fav ? 'lleno' : '')}${fav ? 'En favoritos' : 'Guardar'}</button></div>
+    <div class="dos"><button class="btn principal" ${comoLlegar(e)}>${ico('flecha')}Cómo llegar</button><button class="btn ${fav ? 'activo' : ''}" id="fav">${ico('favoritos', fav ? 'lleno' : '')}${fav ? 'En favoritos' : 'Guardar'}</button></div>
     <div class="caja"><h2>Precios oficiales</h2><table>${Object.entries(e.precios).map(([k]) => `<tr><td>${NOMBRES[k]}</td><td>${d ? `<s class="suave">${pl(e.precios[k])}</s> ` : ''}${pl(precioFinal(e, k))} €</td></tr>`).join('')}</table>
     <p class="suave">${d ? 'Con tu descuento aplicado. ' : ''}Datos MITECO de ${esc(DATOS.fecha)}.</p></div>
     <div class="caja"><div class="fila entre"><h2>Histórico</h2><select id="hfuel" class="corto">${opciones(Object.fromEntries(Object.keys(e.precios).map((k) => [k, NOMBRES[k]])), fuel)}</select></div>
@@ -267,10 +281,12 @@ export function ajustes() {
   abrir('Ajustes', `
     <div class="caja"><h2>Copia de seguridad</h2><p class="suave">Tus coches, favoritos y gastos se guardan solo en este dispositivo.</p>
       <button class="btn" id="exportar">Descargar copia</button><label class="campo">Restaurar copia<input type="file" accept="application/json" id="importar"></label></div>
+    <div class="caja"><h2>Cómo llegar</h2><label class="campo">Aplicación de mapas<select id="mapas"><option value="" ${S.mapas ? '' : 'selected'}>Preguntar cada vez</option><option value="google" ${S.mapas === 'google' ? 'selected' : ''}>Google Maps</option><option value="waze" ${S.mapas === 'waze' ? 'selected' : ''}>Waze</option>${esApple() ? `<option value="apple" ${S.mapas === 'apple' ? 'selected' : ''}>Apple Mapas</option>` : ''}</select></label></div>
     <div class="caja"><h2>Cargadores eléctricos</h2><label class="campo">Clave de Open Charge Map (opcional, gratuita)<input id="ocm" type="password" autocomplete="off" value="${esc(S.ocmKey)}"></label>
       <p class="suave">Sin clave se usa OpenStreetMap. La clave se pide en <a href="https://openchargemap.org/site/develop/api" target="_blank" rel="noopener">openchargemap.org</a>.</p></div>
     <div class="caja"><h2>Instalar en el móvil</h2><p class="suave">iPhone: en Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». Android: en el menú de Chrome, «Instalar aplicación».</p></div>
     <p class="suave">Precios: Ministerio para la Transición Ecológica (MITECO), ${esc(DATOS.fecha)}. Mapas y direcciones: © OpenStreetMap, OSRM y Photon.</p>`);
+  $('#mapas').onchange = (e) => { S.mapas = e.target.value; guardar(); };
   $('#ocm').onchange = (e) => { S.ocmKey = e.target.value.trim(); guardar(); };
   $('#exportar').onclick = () => { const { ocmKey, ...copia } = S; descargar('surtia-copia.json', 'application/json', JSON.stringify(copia)); };
   $('#importar').onchange = async (e) => {
@@ -283,4 +299,33 @@ export function ajustes() {
       location.reload();
     } catch { alert('Ese archivo no es una copia válida.'); }
   };
+}
+
+// Selector de aplicación de mapas: Google Maps, Waze y, en Apple, Mapas.
+const selector = document.createElement('dialog');
+selector.id = 'selector';
+selector.className = 'centrado';
+document.body.append(selector);
+selector.addEventListener('click', (e) => { if (e.target === selector) selector.close(); });
+
+const par = (t) => (t ? t.split(',').map(Number) : null);
+export function elegirMapa({ llegar, nombre, origen, paradas }) {
+  const destino = par(llegar);
+  if (!destino || destino.some((n) => !Number.isFinite(n))) return;
+  const ruta = paradas ? paradas.split('|').map(par) : [];
+  if (S.mapas && (S.mapas !== 'apple' || esApple())) { window.open(enlaceMapa(S.mapas, destino, par(origen), ruta), '_blank', 'noopener'); return; }
+  const apps = [['google', 'Google Maps'], ['waze', 'Waze'], ...(esApple() ? [['apple', 'Apple Mapas']] : [])];
+  selector.innerHTML = `<div class="fila entre"><h1>Cómo llegar</h1><button class="icono" data-cerrar aria-label="Cerrar">${ico('cerrar')}</button></div>
+    <p class="suave">${esc(nombre || 'Destino')}</p>
+    ${apps.map(([k, n]) => `<a class="btn ${S.mapas === k ? 'principal' : ''}" data-app="${k}" target="_blank" rel="noopener" href="${esc(enlaceMapa(k, destino, par(origen), ruta))}">${ico('flecha')}${n}</a>`).join('')}
+    ${ruta.length ? '<p class="suave">Waze y Apple Mapas no admiten paradas: te llevan a la primera.</p>' : ''}
+    <label class="fila"><input type="checkbox" id="recordar" ${S.mapas ? 'checked' : ''}> Recordar mi elección</label>`;
+  selector.querySelector('[data-cerrar]').onclick = () => selector.close();
+  selector.querySelectorAll('[data-app]').forEach((a) => a.addEventListener('click', () => {
+    S.mapas = selector.querySelector('#recordar').checked ? a.dataset.app : '';
+    guardar();
+    selector.close();
+  }));
+  selector.showModal();
+  bloquearFondo(selector);
 }

@@ -3,6 +3,7 @@ import * as hojas from './sheets.js';
 import { vistaViaje } from './trip.js';
 import { cargadoresCerca } from './ev.js';
 import { ico } from './icons.js';
+import { autocompletar, resolver } from './lugares.js';
 
 const vista = document.getElementById('vista');
 const barra = document.getElementById('barra');
@@ -49,12 +50,14 @@ const buscador = () => `<form class="fila" id="buscar" role="search">
 function activarBuscador() {
   const form = vista.querySelector('#buscar');
   if (!form) return;
+  autocompletar(form.q);
+  form.q.addEventListener('lugar', () => buscar());
   vista.querySelector('#gps').onclick = () => usarGPS(false);
   const buscar = async () => {
     const q = form.q.value.trim();
     if (!q) return;
     try {
-      const [r] = await geocodificar(q);
+      const r = form.q._lugar ?? await resolver(q);
       if (!r) return avisar('No encuentro ese sitio');
       cambiarPosicion({ ...r, gps: false });
     } catch { avisar('El buscador no responde'); }
@@ -115,7 +118,7 @@ async function vistaInicio(yo) {
       const c = lista[0];
       mejor.innerHTML = c ? `<div class="caja destacada"><h2>Tu cargador más cercano</h2><h3>${esc(c.nombre)}</h3>
         <div class="datos"><div>${km(c.km)}<span>Distancia</span></div><div>${c.kw ? `${c.kw} kW` : '—'}<span>Potencia</span></div><div>${esc(c.precio || '—')}<span>Precio</span></div></div>
-        <a class="btn principal" target="_blank" rel="noopener" href="${comoLlegar(c)}">Cómo llegar</a></div><button class="btn" id="todas">Ver ${lista.length} cargadores</button>`
+        <button class="btn principal" ${comoLlegar(c)}>${ico('flecha')}Cómo llegar</button></div><button class="btn" id="todas">Ver ${lista.length} cargadores</button>`
         : '<div class="caja"><p>No hay cargadores en este radio.</p></div>';
       const t = mejor.querySelector('#todas');
       if (t) t.onclick = () => ir('lista');
@@ -149,7 +152,7 @@ async function pintarMejor(yo) {
       <div class="datos"><div>${d ? `-${d.valor} ${d.tipo === 'pct' ? '%' : 'cts'}` : 'No'}<span>Descuento</span></div><div>${km(m.km * 2)}<span>Ida y vuelta</span></div><div>${eur(m.viaje)}<span>Desplazamiento</span></div></div>
       <div><p class="suave">Coste real de repostar ${dec(m.litros)} L, con descuentos e ida y vuelta</p><p class="importe grande">${eur(m.total)}</p></div>
       ${ahorro > 0.05 ? `<p class="barato">Ahorras ${eur(ahorro)} frente a la más cercana (${esc(cercana.e.marca)} · ${pl(cercana.precio)})</p>` : '<p class="barato">Además es la que menos te cuesta de las cercanas.</p>'}
-      <div class="dos"><a class="btn principal" target="_blank" rel="noopener" href="${comoLlegar(m.e)}">Cómo llegar</a><button class="btn" data-estacion="${esc(m.e.id)}">Ver ficha</button></div>
+      <div class="dos"><button class="btn principal" ${comoLlegar(m.e)}>${ico('flecha')}Cómo llegar</button><button class="btn" data-estacion="${esc(m.e.id)}">Ver ficha</button></div>
     </div>
     <h2>También te puede interesar</h2>
     <p class="suave">La más cercana</p>${fila(cercana)}
@@ -221,7 +224,7 @@ async function vistaMapa(yo) {
       if (yo !== turno) return;
       for (const c of lista.slice(0, 150)) {
         L.marker([c.lat, c.lon], { icon: L.divIcon({ className: 'pin', html: `${ico('rayo')}${Number(c.kw) || ''}` }) })
-          .bindPopup(`<b>${esc(c.nombre)}</b><br>${esc(c.conectores)}<br><a href="${comoLlegar(c)}" target="_blank" rel="noopener">Cómo llegar</a>`).addTo(capa);
+          .bindPopup(`<b>${esc(c.nombre)}</b><br>${esc(c.conectores)}<br><a href="#" ${comoLlegar(c)}>Cómo llegar</a>`).addTo(capa);
       }
       cuenta.textContent = `${lista.length} cargadores · ${S.radio} km`;
     } catch (e) { if (yo === turno) cuenta.textContent = e.message; }
@@ -273,7 +276,7 @@ async function vistaLista(yo) {
     try {
       const lista = await cargadoresCerca(S.pos, S.radio);
       if (yo !== turno) return;
-      res.innerHTML = lista.slice(0, 100).map((c) => `<a class="item" target="_blank" rel="noopener" href="${comoLlegar(c)}"><div class="crece"><strong>${esc(c.nombre)}</strong><p class="suave">${esc(c.conectores || 'Conectores sin datos')}</p><p class="suave">${esc(c.precio || 'Precio sin datos')} · ${esc(c.fuente)}</p></div><div class="valor">${km(c.km)}<span>${c.kw ? `${c.kw} kW` : ''}</span></div></a>`).join('') || '<p>No hay cargadores en este radio.</p>';
+      res.innerHTML = lista.slice(0, 100).map((c) => `<a class="item" href="#" ${comoLlegar(c)}><div class="crece"><strong>${esc(c.nombre)}</strong><p class="suave">${esc(c.conectores || 'Conectores sin datos')}</p><p class="suave">${esc(c.precio || 'Precio sin datos')} · ${esc(c.fuente)}</p></div><div class="valor">${km(c.km)}<span>${c.kw ? `${c.kw} kW` : ''}</span></div></a>`).join('') || '<p>No hay cargadores en este radio.</p>';
     } catch (e) { if (yo === turno) res.innerHTML = `<p>${esc(e.message)}</p>`; }
     return;
   }
@@ -350,7 +353,16 @@ async function arrancar() {
       comprobarAlertas();
     } catch { /* se reintenta luego */ }
   };
-  document.addEventListener('visibilitychange', refrescar);
+  // Cualquier botón "Cómo llegar" (fichas, tarjetas, mapa, viaje) abre el selector de aplicación.
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-llegar]');
+  if (!b) return;
+  e.preventDefault();
+  const d = b.dataset;
+  hojas.elegirMapa({ llegar: d.llegar, nombre: d.nombre, origen: d.origen, paradas: d.paradas });
+});
+
+document.addEventListener('visibilitychange', refrescar);
   setInterval(refrescar, 60 * 1000);
 }
 

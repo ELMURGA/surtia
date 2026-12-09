@@ -88,3 +88,22 @@ input[type=file] { width: 100%; font-size: .85rem; }
 input[type=date] { -webkit-appearance: none; appearance: none; min-height: 46px; }
 .logotipo { font-size: 1.65rem; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
 .logotipo span { color: #ff8a34; }
+
+/* Ventanas: lo de detrás no se mueve y el desplazamiento no se contagia a la página */
+dialog { overscroll-behavior: contain; }
+dialog.centrado { margin: auto; border-radius: 22px; width: min(420px, calc(100% - 32px)); }
+dialog.centrado .btn { width: 100%; }
+dialog label.fila { gap: 8px; color: var(--suave); font-size: .9rem; }
+
+/* Sugerencias de poblaciones */
+.con-sug { position: relative; }
+.sug { list-style: none; margin: 6px 0 0; padding: 6px; position: absolute; left: 0; right: 0; top: 100%; z-index: 1200; background: var(--caja); border: 1px solid var(--acento-fuerte); border-radius: 16px; box-shadow: 0 18px 40px rgba(0, 0, 0, .55); max-height: min(300px, 45dvh); overflow-y: auto; overscroll-behavior: contain; }
+.sug[hidden] { display: none; }
+.sug li { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; cursor: pointer; min-height: 48px; }
+.sug li .i { color: var(--acento); flex: none; }
+.sug li span { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.sug li strong { color: var(--texto); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sug li small { color: var(--suave); font-size: .8rem; }
+.sug li.act, .sug li:active { background: rgba(110, 168, 255, .16); }
+.sug li.cargando { color: var(--suave); font-size: .85rem; cursor: default; min-height: 36px; }
+@media (hover: hover) { .sug li:hover { background: rgba(110, 168, 255, .12); } }

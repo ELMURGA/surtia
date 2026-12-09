@@ -8,7 +8,7 @@ export const NOMBRES = {
 const INICIAL = {
   vehiculos: [{ id: 'v1', nombre: 'Mi coche', tipo: 'combustion', fuel: 'diesel', deposito: 55, consumo: 5.5, bateria: 60, consumoE: 17 }],
   activo: 'v1', nivel: 30, objetivo: 100, importe: 0, radio: 10, orden: 'real', soloAbiertas: false,
-  descuentos: [], favoritas: [], alertas: [], gastos: [], ocmKey: '',
+  descuentos: [], favoritas: [], alertas: [], gastos: [], ocmKey: '', mapas: '',
   pos: { lat: 40.4168, lon: -3.7038, nombre: 'Madrid', gps: false },
 };
 
@@ -40,6 +40,7 @@ export function sanear(d) {
       litros: n(g.litros, 0, 0, 100000), precio: n(g.precio, 0, 0, 100), total: n(g.total, 0, 0, 1000000), odometro: n(g.odometro, 0, 0, 10000000),
     })),
     ocmKey: /^[\w-]{0,80}$/.test(o.ocmKey) ? o.ocmKey : '',
+    mapas: ['google', 'waze', 'apple'].includes(o.mapas) ? o.mapas : '',
     pos: { lat: n(pos.lat, 40.4168, -90, 90), lon: n(pos.lon, -3.7038, -180, 180), nombre: t(pos.nombre || 'Madrid'), gps: pos.gps === true },
   };
 }
@@ -192,7 +193,7 @@ export function colorPrecio(precio, precios) {
 }
 
 export async function geocodificar(texto) {
-  const r = await fetch(`https://photon.komoot.io/api/?limit=5&bbox=-18.5,27.4,4.5,43.9&q=${encodeURIComponent(texto)}`);
+  const r = await fetch(`https://photon.komoot.io/api/?limit=5&bbox=-18.5,27.4,4.5,43.9&q=${encodeURIComponent(texto)}`, { signal: AbortSignal.timeout(9000) });
   const j = await r.json();
   return j.features.map((x) => ({
     lat: x.geometry.coordinates[1], lon: x.geometry.coordinates[0],
@@ -208,6 +209,14 @@ export const miUbicacion = () => new Promise((ok, mal) => {
   );
 });
 
-export const comoLlegar = (p) => (/iPhone|iPad|Mac/.test(navigator.userAgent)
-  ? `https://maps.apple.com/?daddr=${p.lat},${p.lon}&dirflg=d`
-  : `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`);
+// Atributos para cualquier botón "Cómo llegar": el clic lo recoge main.js y abre el selector de aplicación.
+export const comoLlegar = (p, origen, paradas = '') => `data-llegar="${Number(p.lat).toFixed(6)},${Number(p.lon).toFixed(6)}" data-nombre="${esc(p.nombre || p.marca || '')}"${origen ? ` data-origen="${Number(origen.lat).toFixed(6)},${Number(origen.lon).toFixed(6)}"` : ''}${paradas ? ` data-paradas="${esc(paradas)}"` : ''}`;
+
+export const esApple = () => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const enlaceMapa = (app, destino, origen, paradas = []) => {
+  // Waze y Apple Maps solo admiten un destino: con paradas, la ruta va a la primera.
+  const d = (app === 'google' ? destino : paradas[0] ?? destino).join(','), o = origen?.join(',');
+  if (app === 'waze') return `https://waze.com/ul?ll=${d}&navigate=yes`;
+  if (app === 'apple') return `https://maps.apple.com/?${o ? `saddr=${o}&` : ''}daddr=${d}&dirflg=d`;
+  return `https://www.google.com/maps/dir/?api=1&${o ? `origin=${o}&` : ''}destination=${d}${paradas.length ? `&waypoints=${encodeURIComponent(paradas.map((p) => p.join(',')).join('|'))}` : ''}&travelmode=driving`;
+};
