@@ -1,3 +1,4 @@
+import { compactar } from './compactar.js';
 // Estado, datos y cálculos. Todo lo personal se guarda solo en el dispositivo.
 export const NOMBRES = {
   g95: 'Gasolina 95', diesel: 'Diésel', g98: 'Gasolina 98', dieselp: 'Diésel premium', g95p: 'Gasolina 95 premium',
@@ -67,10 +68,20 @@ export function distancia(a, b) {
 
 export let DATOS = { fecha: '', fuels: [], estaciones: [], porId: new Map() };
 
+const MINISTERIO = 'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/';
+
 export async function cargarDatos() {
-  const r = await fetch('/api/estaciones');
-  if (!r.ok) throw new Error('No se han podido descargar los precios');
-  const j = await r.json();
+  let j;
+  try {
+    const r = await fetch('/api/estaciones', { signal: AbortSignal.timeout(25000) });
+    if (!r.ok) throw new Error('servidor sin datos');
+    j = await r.json();
+  } catch {
+    // El Ministerio a veces no deja conectar desde nuestro servidor: se descarga directamente desde el móvil.
+    const r = await fetch(MINISTERIO, { headers: { Accept: 'application/json' } });
+    if (!r.ok) throw new Error('No se han podido descargar los precios');
+    j = compactar(await r.json());
+  }
   const estaciones = j.estaciones.map(([id, marca, dir, localidad, municipio, cp, lat, lon, horario, idMun, precios]) => ({
     id, marca, dir, localidad, municipio, cp, lat, lon, horario, idMun,
     precios: Object.fromEntries(j.fuels.map((k, i) => [k, precios[i]]).filter(([, p]) => p > 0)),
