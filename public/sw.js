@@ -1,0 +1,22 @@
+// Red primero; si no hay conexión, la última copia (con su fecha visible).
+const CACHE = 'gasolina-v2';
+const BASE = ['/', '/styles.css', '/app.js', '/core.js', '/sheets.js', '/trip.js', '/ev.js', '/icon.svg'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname === '/api/historico') return;
+  e.respondWith(
+    fetch(e.request)
+      .then((r) => {
+        if (r.ok) { const copia = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copia))); }
+        return r;
+      })
+      .catch(async () => (await caches.match(e.request)) || Response.error()),
+  );
+});

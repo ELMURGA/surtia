@@ -1,0 +1,14 @@
+{
+  "name": "Gasolina",
+  "short_name": "Gasolina",
+  "description": "Precios oficiales de carburante cerca de ti",
+  "lang": "es",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070a14",
+  "theme_color": "#070a14",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
