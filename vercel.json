@@ -1,4 +1,5 @@
 {
+  "framework": null,
   "regions": ["cdg1"],
   "outputDirectory": "public",
   "functions": { "api/*.js": { "maxDuration": 60 } },
