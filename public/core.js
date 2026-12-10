@@ -71,6 +71,35 @@ export let DATOS = { fecha: '', fuels: [], estaciones: [], porId: new Map() };
 
 const MINISTERIO = 'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/';
 
+// Copia de los últimos precios en el dispositivo: la app abre al instante y se actualiza detrás.
+const COPIA = 'surtia-datos';
+const CLAVE_COPIA = '/datos-precios';
+
+function aplicar(j) {
+  const n = j.fuels.length;
+  const estaciones = new Array(j.estaciones.length);
+  for (let k = 0; k < estaciones.length; k++) {
+    const [id, marca, dir, localidad, municipio, cp, lat, lon, horario, idMun, p] = j.estaciones[k];
+    const precios = {};
+    for (let i = 0; i < n; i++) if (p[i] > 0) precios[j.fuels[i]] = p[i];
+    estaciones[k] = { id, marca, dir, localidad, municipio, cp, lat, lon, horario, idMun, precios };
+  }
+  DATOS = { fecha: j.fecha, fuels: j.fuels, estaciones, porId: new Map(estaciones.map((e) => [e.id, e])) };
+}
+
+export async function cargarCopia() {
+  try {
+    const r = await (await caches.open(COPIA)).match(CLAVE_COPIA);
+    if (!r) return false;
+    aplicar(await r.json());
+    return true;
+  } catch { return false; }
+}
+
+async function guardarCopia(j) {
+  try { await (await caches.open(COPIA)).put(CLAVE_COPIA, new Response(JSON.stringify(j))); } catch { /* sin espacio: no pasa nada */ }
+}
+
 export async function cargarDatos() {
   let j;
   try {
@@ -83,11 +112,8 @@ export async function cargarDatos() {
     if (!r.ok) throw new Error('No se han podido descargar los precios');
     j = compactar(await r.json());
   }
-  const estaciones = j.estaciones.map(([id, marca, dir, localidad, municipio, cp, lat, lon, horario, idMun, precios]) => ({
-    id, marca, dir, localidad, municipio, cp, lat, lon, horario, idMun,
-    precios: Object.fromEntries(j.fuels.map((k, i) => [k, precios[i]]).filter(([, p]) => p > 0)),
-  }));
-  DATOS = { fecha: j.fecha, fuels: j.fuels, estaciones, porId: new Map(estaciones.map((e) => [e.id, e])) };
+  aplicar(j);
+  guardarCopia(j);
 }
 
 export function descuentoDe(e) {

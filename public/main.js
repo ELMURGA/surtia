@@ -1,4 +1,4 @@
-import { S, DATOS, NOMBRES, guardar, coche, electrico, cargarDatos, comparar, ordenar, colorPrecio, enRadio, abierta, precioFinal, descuentoDe, litros, distancia, geocodificar, miUbicacion, comoLlegar, esc, eur, pl, km, dec } from './core.js';
+import { S, DATOS, NOMBRES, guardar, coche, electrico, cargarDatos, cargarCopia, comparar, ordenar, colorPrecio, enRadio, abierta, precioFinal, descuentoDe, litros, distancia, geocodificar, miUbicacion, comoLlegar, esc, eur, pl, km, dec } from './core.js';
 import * as hojas from './sheets.js';
 import { vistaViaje } from './trip.js';
 import { cargadoresCerca } from './ev.js';
@@ -17,6 +17,15 @@ function avisar(texto, ms = 5000, icono = '') {
   if (icono) a.insertAdjacentHTML('afterbegin', `${ico(icono)} `);
   clearTimeout(avisar.t);
   avisar.t = setTimeout(() => { a.textContent = ''; }, ms);
+}
+
+// Aviso de que los precios en pantalla son de la copia mientras llegan los nuevos.
+function estado(texto, fallo = false, ms = 0) {
+  const e = document.getElementById('estado');
+  e.textContent = texto;
+  e.classList.toggle('fallo', fallo);
+  clearTimeout(estado.t);
+  if (ms) estado.t = setTimeout(() => { e.textContent = ''; }, ms);
 }
 
 function pintarBarra() {
@@ -330,28 +339,47 @@ function comprobarAlertas() {
 async function arrancar() {
   const desde = location.hash.slice(1);
   if (['inicio', 'mapa', 'lista', 'favoritos', 'viaje'].includes(desde)) actual = desde;
-  vista.innerHTML = '<p class="suave">Descargando los precios oficiales…</p>';
-  try {
-    await cargarDatos();
-  } catch (e) {
-    vista.innerHTML = `<div class="caja"><p>${esc(e.message)}</p><button class="btn principal" id="reintentar">Reintentar</button></div>`;
-    vista.querySelector('#reintentar').onclick = arrancar;
-    return;
-  }
-  hojas.configurar(render);
-  render();
-  comprobarAlertas();
-  usarGPS(true);
+  const conCopia = await cargarCopia();
   let ultima = Date.now();
-  const refrescar = async () => {
-    if (document.hidden || Date.now() - ultima < 10 * 60 * 1000) return;
+  const actualizar = async () => {
+    estado('Actualizando precios…');
     try {
       await cargarDatos();
       ultima = Date.now();
+      estado('Precios actualizados', false, 2000);
       // No se repinta si estás escribiendo en una hoja o viendo la ruta.
       if (!document.getElementById('hoja').open && actual !== 'viaje') render();
       comprobarAlertas();
-    } catch { /* se reintenta luego */ }
+    } catch {
+      ultima = 0; // se reintenta en un minuto
+      estado(`No se han podido actualizar: ves precios del ${DATOS.fecha}`, true);
+    }
+  };
+  if (conCopia) {
+    // Se enseña ya lo último guardado y los precios nuevos llegan detrás, sin esperas.
+    hojas.configurar(render);
+    render();
+    usarGPS(true);
+    actualizar();
+  } else {
+    vista.innerHTML = '<p class="suave">Descargando los precios oficiales…</p>';
+    try {
+      await cargarDatos();
+    } catch (e) {
+      vista.innerHTML = `<div class="caja"><p>${esc(e.message)}</p><button class="btn principal" id="reintentar">Reintentar</button></div>`;
+      vista.querySelector('#reintentar').onclick = arrancar;
+      return;
+    }
+    hojas.configurar(render);
+    render();
+    comprobarAlertas();
+    usarGPS(true);
+    ultima = Date.now();
+  }
+  const refrescar = () => {
+    if (document.hidden || Date.now() - ultima < 10 * 60 * 1000) return;
+    ultima = Date.now(); // evita descargas solapadas
+    actualizar();
   };
   // Cualquier botón "Cómo llegar" (fichas, tarjetas, mapa, viaje) abre el selector de aplicación.
 document.addEventListener('click', (e) => {

@@ -1,6 +1,6 @@
 // Red primero; si no hay conexión, la última copia (con su fecha visible).
-const CACHE = 'gasolina-v10';
-const BASE = ['/', '/styles.css', '/main.js', '/core.js', '/compactar.js', '/sheets.js', '/trip.js', '/lugares.js', '/ev.js', '/icons.js', '/icon.svg'];
+const CACHE = 'gasolina-v12';
+const BASE = ['/', '/styles.css', '/main.js', '/core.js', '/compactar.js', '/sheets.js', '/trip.js', '/lugares.js', '/ev.js', '/icons.js', '/icon.svg', '/vendor/leaflet.js', '/vendor/leaflet.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE)).then(() => self.skipWaiting()));

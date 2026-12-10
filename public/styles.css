@@ -107,3 +107,7 @@ dialog label.fila { gap: 8px; color: var(--suave); font-size: .9rem; }
 .sug li.act, .sug li:active { background: rgba(110, 168, 255, .16); }
 .sug li.cargando { color: var(--suave); font-size: .85rem; cursor: default; min-height: 36px; }
 @media (hover: hover) { .sug li:hover { background: rgba(110, 168, 255, .12); } }
+
+#estado { position: fixed; bottom: calc(80px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 28px); margin: 0; padding: 6px 14px; background: var(--caja2); border: 1px solid var(--acento-fuerte); border-radius: 999px; font-size: .8rem; text-align: center; z-index: 1100; pointer-events: none; }
+#estado:empty { display: none; }
+#estado.fallo { border-color: #f5b84b; color: #f5b84b; }
